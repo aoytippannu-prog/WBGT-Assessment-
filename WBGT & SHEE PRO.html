@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Heat Stress Assessment & Analysis (ACGIH Standard)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb; --sidebar: #0f172a; --bg-main: #f8fafc;
+            --success: #22c55e; --danger: #ef4444; --warning: #f59e0b;
+        }
+        body { font-family: 'Sarabun', sans-serif; background-color: var(--bg-main); margin: 0; display: flex; color: #1e293b; height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 240px; background: var(--sidebar); color: white; flex-shrink: 0; display: flex; flex-direction: column; }
+        .history-section { flex-grow: 1; overflow-y: auto; padding: 10px; border-top: 1px solid #334155; }
+        .history-item { background: #1e293b; padding: 10px; border-radius: 6px; margin-bottom: 8px; font-size: 0.75rem; cursor: pointer; border: 1px solid transparent; }
+        .history-item:hover { border-color: var(--primary); background: #242f42; }
+
+        .main-container { flex-grow: 1; overflow-y: auto; padding: 25px; display: flex; gap: 20px; }
+        .content-area { flex-grow: 1; max-width: 950px; }
+        
+        .card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        h3 { margin: 0 0 15px 0; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+        .section-num { background: var(--primary); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+
+        input, select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 0.85rem; box-sizing: border-box; }
+        label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: #64748b; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th { background: #f8fafc; padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+
+        .analysis-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 15px; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .indicator { font-size: 0.75rem; display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .summary-bar-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 20px; text-align: center; }
+        .summary-item { background: #fff; border: 1px solid #e2e8f0; padding: 15px 5px; border-radius: 10px; }
+        .summary-item .val { font-size: 1.2rem; font-weight: bold; color: var(--primary); display: block; margin: 5px 0; }
+        .summary-item .unit { font-size: 0.7rem; color: #64748b; }
+        .summary-item .label { font-size: 0.75rem; font-weight: 600; }
+        .badge-light { background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 12px; font-size: 0.7rem; }
+
+        .img-preview { width: 100px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; margin-top: 5px; display: none; }
+        .summary-panel { width: 300px; position: sticky; top: 0; height: fit-content; }
+        .del-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1rem; }
+        .del-btn:hover { color: var(--danger); }
+
+        .btn-action { width: 100%; padding: 10px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; margin-bottom: 10px; font-family: 'Sarabun'; }
+        .btn-save { background: var(--success); color: white; }
+        .btn-email { background: var(--primary); color: white; }
+        
+        @media print {
+            .sidebar, .btn-add, .no-print, input[type="file"], .del-btn, button { display: none !important; }
+            body { display: block; overflow: visible; background: white; }
+            .main-container { display: block; padding: 0; }
+            .content-area, .summary-panel { width: 100%; max-width: 100%; position: static; box-shadow: none; border: none; }
+            .card { break-inside: avoid; border: 1px solid #eee; }
+            .img-preview { display: block !important; width: 150px; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar no-print">
+    <div style="padding: 20px; border-bottom: 1px solid #334155; font-weight: bold;">🌡️ WBGT & SHEE PRO</div>
+    <div style="padding: 15px 20px; font-size: 0.9rem; cursor: pointer; background: var(--primary);">ประเมินดัชนีความร้อน</div>
+    
+    <div class="history-section">
+        <div style="padding: 10px; font-size: 0.75rem; color: #94a3b8;">ประวัติการบันทึก (History)</div>
+        <div id="history-list"></div>
+    </div>
+
+    <div style="padding: 15px; border-top: 1px solid #334155;">
+        <button class="btn-action btn-save" onclick="saveToHistory()">💾 บันทึกการประเมิน</button>
+        <div style="font-size: 0.8rem; text-align: center; cursor: pointer;" onclick="window.print()">🖨️ ส่งออกรายงาน PDF</div>
+    </div>
+</nav>
+
+<main class="main-container">
+    <div class="content-area">
+        <div class="card">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                <div><label>วันที่ประเมิน</label><input type="date" id="evalDate"></div>
+                <div><label>ผู้ประเมิน</label><input type="text" id="evaluatorName" placeholder="ชื่อ-นามสกุล"></div>
+                <div><label>สถานที่</label><input type="text" id="evalLocation" placeholder="แผนก/พื้นที่"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><div class="section-num">⚙️</div> ข้อมูลเครื่องมือตรวจวัด</h3>
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 15px;">
+                <div><label>ชื่อเครื่องมือ/รุ่น</label><input type="text" placeholder="เช่น WBGT Meter - QUESTemp 34"></div>
+                <div><label>รหัสเครื่อง (ID)</label><input type="text" placeholder="เช่น EHS-WBGT-01"></div>
+                <div><label>วันที่สอบเทียบล่าสุด</label><input type="date" id="calDate"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><div class="section-num">1</div> ข้อมูลการตรวจวัดความร้อน (WBGT)</h3>
+            <table id="wbgtTable">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">ลำดับ</th>
+                        <th>ลักษณะงาน/จุดที่วัด</th>
+                        <th style="width: 100px;">เวลา (นาที)</th>
+                        <th style="width: 100px;">WBGT (°C)</th>
+                        <th class="no-print" style="width: 50px;">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="wbgtBody"></tbody>
+            </table>
+            <button class="no-print" style="margin-top:10px; cursor:pointer; padding: 5px 15px; border-radius: 4px; border: 1px solid #ccc;" onclick="addWbgtRow()">+ เพิ่มจุดตรวจวัด</button>
+
+            <div class="analysis-box">
+                <div>
+                    <label style="font-size: 0.8rem; font-weight: bold; color:var(--primary)">🔍 วิเคราะห์ค่าอุณหภูมิเบื้องต้น (°C)</label>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <input type="number" id="in_tw" placeholder="Tw" oninput="analyzeHeat()">
+                        <input type="number" id="in_tg" placeholder="Tg" oninput="analyzeHeat()">
+                        <input type="number" id="in_td" placeholder="Td" oninput="analyzeHeat()">
+                    </div>
+                </div>
+                <div id="analysis-results">
+                    <div class="indicator"><div class="status-dot" style="background:#ccc;"></div> รอกรอกข้อมูล Tw, Tg, Td</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><div class="section-num">2</div> ภาระงานรายกิจกรรมและรูปภาพประกอบ</h3>
+            <div id="meta-container"></div>
+
+            <div class="summary-bar-row">
+                <div class="summary-item">
+                    <span class="label">รวมเวลาทั้งหมด</span>
+                    <span class="val" id="bar-total-time">0</span>
+                    <span class="unit">นาที (เป้าหมาย 120)</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">พลังงานกิจกรรม</span>
+                    <span class="val" id="bar-total-kcal">0.0</span>
+                    <span class="unit">(Kcal)</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">รวม Basal (120)</span>
+                    <span class="val" id="bar-kcal-basal">0.0</span>
+                    <span class="unit">(Kcal / 2 ชม.)</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">เฉลี่ยต่อชั่วโมง</span>
+                    <span class="val" id="bar-kcal-hr">0.0</span>
+                    <span class="unit">kcal/ชม.</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">ลักษณะงาน</span>
+                    <span class="val" style="margin-top:10px;"><span class="badge-light" id="bar-work-type">-</span></span>
+                    <span class="unit" id="bar-limit-label">(TLVs Standard)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="summary-panel no-print">
+        <div class="card" style="border: 2px solid var(--primary); position: sticky; top: 20px;">
+            <h3 style="font-size: 1rem; color: var(--primary);">📊 ผลสรุปการประเมิน</h3>
+            <div style="text-align: center; background: #f0f7ff; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <span style="font-size: 0.75rem; color: #64748b;">WBGT เฉลี่ย 2 ชม.</span><br>
+                <span id="res-wbgt" style="font-size: 2.2rem; font-weight: bold; color: var(--primary);">0.0</span> °C
+            </div>
+            <div style="font-size: 0.8rem; line-height: 1.8;">
+                <div>ภาระงาน: <strong id="res-workload">-</strong></div>
+                <div>พลังงาน: <strong id="res-kcal">0</strong> Kcal/hr</div>
+                <div>เกณฑ์มาตรฐาน: <strong id="res-std">-</strong></div>
+            </div>
+            <div id="res-badge" style="margin-top: 15px; padding: 8px; text-align: center; border-radius: 6px; font-weight: bold; background: #eee;">รอดำเนินการ</div>
+            
+            <button class="btn-action btn-email" style="margin-top: 20px;" onclick="sendEmailReport()">📧 ส่งรายงานทางอีเมล</button>
+            
+            <div style="margin-top: 15px; font-size: 0.75rem; border-top: 1px solid #eee; padding-top: 10px;">
+                <strong>💡 ข้อเสนอแนะ:</strong>
+                <ul id="res-adv" style="padding-left: 15px; margin-top: 5px; color: #475569;">
+                    <li>กรุณากรอกเวลาให้ครบ 120 นาที ทั้งสองส่วน</li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+</main>
+
+<script>
+    // ส่วนที่ 2 อิงแบบเดิม 100%
+    const metabolicOptions = `
+        <optgroup label="งานเบา (Light: < 200 kcal/hr)">
+            <option value="0.3">นั่งพัก (Resting) - 0.3</option>
+            <option value="0.4">นั่งทำงานใช้มือ (Sitting/Writing) - 0.4</option>
+            <option value="0.7">งานประกอบชิ้นส่วนอิเล็กทรอนิกส์ (Electronics) - 0.7</option>
+            <option value="0.6">ยืนทำงานอยู่กับที่ (Standing) - 0.6</option>
+            <option value="1.0">งานแขนเบา (Light arm work) - 1.0</option>
+        </optgroup>
+        <optgroup label="งานปานกลาง (Moderate: 200-350 kcal/hr)">
+            <option value="1.5">งานเดินในพื้นที่ (Walking) - 1.5</option>
+            <option value="2.5">งานแขนหนัก (Heavy arm work) - 2.5</option>
+            <option value="3.5">งานตัวเบา (Light body work) - 3.5</option>
+            <option value="3.0">งานคลังสินค้า/จัดเรียง (Warehouse) - 3.0</option>
+            <option value="4.0">ขนย้ายสินค้าเบา/สารเคมี (Manual Handling) - 4.0</option>
+        </optgroup>
+        <optgroup label="งานหนัก (Heavy: > 350 kcal/hr)">
+            <option value="5.0">งานตัวปานกลาง (Moderate body work) - 5.0</option>
+            <option value="6.5">ขนย้ายสินค้าหนัก/ดัน-ลาก (Heavy Lifting) - 6.5</option>
+            <option value="7.5">งานขนย้ายสารเคมีถังหนัก (Heavy Chemical Handling) - 7.5</option>
+            <option value="7.0">งานตัวหนักมาก (Heavy body work) - 7.0</option>
+            <option value="9.0">งานขุด/แบกหาม (Very Heavy) - 9.0</option>
+        </optgroup>
+    `;
+
+    function addWbgtRow() {
+        const tbody = document.getElementById('wbgtBody');
+        const idx = tbody.children.length + 1;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${idx}</td>
+            <td><input type="text" class="w-name" placeholder="จุดที่วัด" oninput="syncToSection2()"></td>
+            <td><input type="number" class="w-t" value="0" oninput="calculateAll()"></td>
+            <td><input type="number" class="w-v" value="0" step="0.1" oninput="calculateAll()"></td>
+            <td class="no-print"><button class="del-btn" onclick="this.parentElement.parentElement.remove(); syncToSection2(); calculateAll();">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+        syncToSection2();
+    }
+
+    function syncToSection2() {
+        const container = document.getElementById('meta-container');
+        const rows = document.querySelectorAll('#wbgtBody tr');
+        const existingData = {};
+        container.querySelectorAll('.work-group').forEach((group, i) => {
+            existingData[i] = group.querySelector('.m-body').innerHTML;
+        });
+
+        container.innerHTML = '';
+        rows.forEach((row, i) => {
+            const name = row.querySelector('.w-name').value || `งานลำดับที่ ${i + 1}`;
+            const div = document.createElement('div');
+            div.className = 'work-group';
+            div.style.marginBottom = '25px';
+            div.innerHTML = `
+                <div style="font-weight:bold; color:var(--primary); margin-bottom:8px; border-left:4px solid var(--primary); padding-left:10px;">📍 ${name}</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>งานย่อย / ขั้นตอนการทำงาน</th>
+                            <th style="width:200px;">ประเภทกิจกรรม (ACGIH/AIHA)</th>
+                            <th style="width:100px;">อัตราเผาผลาญ</th>
+                            <th style="width:80px;">เวลา(นาที)</th>
+                            <th style="width:100px;">พลังงาน(Kcal)</th>
+                            <th class="no-print" style="width:40px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="m-body">
+                        ${existingData[i] || `
+                        <tr>
+                            <td>
+                                <input type="text" placeholder="ระบุกิจกรรม..." style="margin-bottom:5px">
+                                <input type="file" style="font-size:0.7rem" onchange="preview(this)">
+                                <img class="img-preview">
+                            </td>
+                            <td><select class="m-select" onchange="updateRate(this)">${metabolicOptions}</select></td>
+                            <td><input type="number" class="m-rate" value="0.3" step="0.1" oninput="calculateAll()"></td>
+                            <td><input type="number" class="m-t" value="0" oninput="calculateAll()"></td>
+                            <td><input type="number" class="m-res-kcal" value="0" readonly style="background:#f8fafc; border:none; text-align:right;"></td>
+                            <td class="no-print"></td>
+                        </tr>`}
+                    </tbody>
+                </table>
+                <button class="no-print" style="width:100%; border:1px dashed #ccc; padding:8px; margin-top:5px; cursor:pointer; border-radius:6px; background:none;" onclick="addSubRow(this)">+ เพิ่มกิจกรรมย่อย</button>
+            `;
+            container.appendChild(div);
+        });
+        calculateAll();
+    }
+
+    function addSubRow(btn) {
+        const tbody = btn.previousElementSibling.querySelector('.m-body');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input type="text" placeholder="ระบุกิจกรรม..."><input type="file" style="font-size:0.7rem" onchange="preview(this)"><img class="img-preview"></td>
+            <td><select class="m-select" onchange="updateRate(this)">${metabolicOptions}</select></td>
+            <td><input type="number" class="m-rate" value="0.3" step="0.1" oninput="calculateAll()"></td>
+            <td><input type="number" class="m-t" value="0" oninput="calculateAll()"></td>
+            <td><input type="number" class="m-res-kcal" value="0" readonly style="background:#f8fafc; border:none; text-align:right;"></td>
+            <td class="no-print"><button class="del-btn" onclick="this.parentElement.parentElement.remove(); calculateAll();">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function updateRate(select) {
+        const rateInput = select.parentElement.nextElementSibling.querySelector('.m-rate');
+        rateInput.value = select.value;
+        calculateAll();
+    }
+
+    function preview(input) {
+        const reader = new FileReader();
+        reader.onload = e => { 
+            const img = input.nextElementSibling;
+            img.src = e.target.result; img.style.display = 'block'; 
+        };
+        if(input.files[0]) reader.readAsDataURL(input.files[0]);
+    }
+
+    function analyzeHeat() {
+        const tw = parseFloat(document.getElementById('in_tw').value);
+        const tg = parseFloat(document.getElementById('in_tg').value);
+        const td = parseFloat(document.getElementById('in_td').value);
+        const res = document.getElementById('analysis-results');
+        if (isNaN(tw) || isNaN(tg) || isNaN(td)) return;
+        
+        let html = '';
+        if (tg > td) html += `<div class="indicator"><div class="status-dot" style="background:red;"></div> Tg (${tg}) > Td (${td}) : มีรังสีความร้อนสูง</div>`;
+        else html += `<div class="indicator"><div class="status-dot" style="background:green;"></div> รังสีความร้อนปกติ</div>`;
+        
+        const humidGap = td - tw;
+        if (humidGap < 3) html += `<div class="indicator"><div class="status-dot" style="background:red;"></div> ความชื้นสัมพัทธ์สูง (ระเหยเหงื่อยาก)</div>`;
+        else html += `<div class="indicator"><div class="status-dot" style="background:green;"></div> การระบายอากาศปกติ</div>`;
+        
+        res.innerHTML = html;
+        calculateAll();
+    }
+
+    function calculateAll() {
+        let wTime = 0, wSum = 0;
+        document.querySelectorAll('#wbgtBody tr').forEach(r => {
+            let t = parseFloat(r.querySelector('.w-t').value) || 0;
+            let v = parseFloat(r.querySelector('.w-v').value) || 0;
+            wTime += t; wSum += (t * v);
+        });
+
+        let mTime = 0, mKcalSum = 0;
+        document.querySelectorAll('.m-body tr').forEach(r => {
+            let rate = parseFloat(r.querySelector('.m-rate').value) || 0;
+            let t = parseFloat(r.querySelector('.m-t').value) || 0;
+            let kcal = rate * t;
+            r.querySelector('.m-res-kcal').value = kcal.toFixed(1);
+            mTime += t; mKcalSum += kcal;
+        });
+
+        document.getElementById('bar-total-time').innerText = mTime;
+        document.getElementById('bar-total-kcal').innerText = mKcalSum.toFixed(1);
+        
+        let kcalBasal = mKcalSum + 120; 
+        document.getElementById('bar-kcal-basal').innerText = kcalBasal.toFixed(1);
+        
+        let energyHr = kcalBasal / 2;
+        document.getElementById('bar-kcal-hr').innerText = energyHr.toFixed(1);
+
+        let workload = "งานเบา", limit = 34.0;
+        if (energyHr > 350) { workload = "งานหนัก"; limit = 30.0; }
+        else if (energyHr > 200) { workload = "งานปานกลาง"; limit = 32; }
+        else { workload = "งานเบา"; limit = 34.0; }
+
+        document.getElementById('bar-work-type').innerText = workload;
+        document.getElementById('bar-limit-label').innerText = `(เกณฑ์: ${limit} °C)`;
+
+        const resAdv = document.getElementById('res-adv');
+        if (wTime === 120 && mTime === 120) {
+            let avgWbgt = wSum / 120;
+            document.getElementById('res-wbgt').innerText = avgWbgt.toFixed(1);
+            document.getElementById('res-kcal').innerText = energyHr.toFixed(1);
+            document.getElementById('res-workload').innerText = workload;
+            document.getElementById('res-std').innerText = `${limit} °C`;
+            
+            const badge = document.getElementById('res-badge');
+            if (avgWbgt <= limit) {
+                badge.innerText = "✅ ผ่านเกณฑ์"; badge.style.background = "var(--success)"; badge.style.color = "white";
+                resAdv.innerHTML = "<li>ระดับความร้อนอยู่ในเกณฑ์ปกติ</li><li>ควรจัดน้ำดื่มให้เพียงพอ</li>";
+            } else {
+                badge.innerText = "❌ เกินเกณฑ์"; badge.style.background = "var(--danger)"; badge.style.color = "white";
+                resAdv.innerHTML = "<li>ลดระยะเวลาการทำงาน</li><li>จัดที่พักในที่ร่ม/เย็น</li><li>เพิ่มการระบายอากาศ</li>";
+            }
+        } else {
+            document.getElementById('res-wbgt').innerText = "0.0";
+            document.getElementById('res-badge').innerText = "รอดำเนินการ";
+            document.getElementById('res-badge').style.background = "#eee";
+            document.getElementById('res-badge').style.color = "#334155";
+            resAdv.innerHTML = "<li>กรุณากรอกเวลาให้ครบ 120 นาที (ปัจจุบัน WBGT: " + wTime + "น., งาน: " + mTime + "น.)</li>";
+        }
+    }
+
+    // --- ระบบบันทึกประวัติ (Save to LocalStorage) ---
+    function saveToHistory() {
+        const historyData = {
+            id: Date.now(),
+            date: document.getElementById('evalDate').value,
+            location: document.getElementById('evalLocation').value || 'ไม่ได้ระบุสถานที่',
+            wbgt: document.getElementById('res-wbgt').innerText,
+            status: document.getElementById('res-badge').innerText
+        };
+
+        let history = JSON.parse(localStorage.getItem('wbgt_history') || '[]');
+        history.unshift(historyData);
+        localStorage.setItem('wbgt_history', JSON.stringify(history.slice(0, 10))); // เก็บ 10 รายการล่าสุด
+        loadHistory();
+        alert('บันทึกข้อมูลเรียบร้อยแล้ว');
+    }
+
+    function loadHistory() {
+        const list = document.getElementById('history-list');
+        const history = JSON.parse(localStorage.getItem('wbgt_history') || '[]');
+        
+        if (history.length === 0) {
+            list.innerHTML = '<div style="color: #475569; font-size: 0.7rem; text-align: center; margin-top: 20px;">ไม่มีประวัติการประเมิน</div>';
+            return;
+        }
+
+        list.innerHTML = history.map(item => `
+            <div class="history-item">
+                <div style="font-weight: bold;">${item.date}</div>
+                <div>${item.location}</div>
+                <div style="color: var(--primary); font-weight: bold;">WBGT: ${item.wbgt} °C</div>
+                <div style="font-size: 0.7rem;">${item.status}</div>
+            </div>
+        `).join('');
+    }
+
+    // --- ระบบส่งอีเมล (Email) ---
+    function sendEmailReport() {
+        const date = document.getElementById('evalDate').value;
+        const loc = document.getElementById('evalLocation').value;
+        const wbgt = document.getElementById('res-wbgt').innerText;
+        const status = document.getElementById('res-badge').innerText;
+        const workload = document.getElementById('res-workload').innerText;
+
+        const subject = encodeURIComponent(`รายงานผลการประเมินความร้อน WBGT - ${loc}`);
+        const body = encodeURIComponent(
+            `เรียน Area Owner \n\n` +
+            `ผลการประเมินดัชนีความร้อน WBGT ประจำวันที่: ${date}\n` +
+            `สถานที่: ${loc}\n` +
+            `----------------------------------\n` +
+            `ค่า WBGT เฉลี่ย 2 ชม.: ${wbgt} °C\n` +
+            `ลักษณะงาน: ${workload}\n` +
+            `สรุปผล: ${status}\n` +
+            `----------------------------------\n` +
+            `ดูรายละเอียดเพิ่มเติมได้ที่ไฟล์แนบ`
+        );
+
+        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    window.onload = () => { 
+        addWbgtRow(); 
+        loadHistory();
+        document.getElementById('evalDate').valueAsDate = new Date(); 
+        document.getElementById('calDate').valueAsDate = new Date(); 
+    };
+</script>
+<!-- ========================= -->
+<!-- ✅ PRINT SUMMARY (ADD-ON) -->
+<!-- ========================= -->
+<div id="print-summary" style="display:none; padding:20px;">
+    <h2 style="text-align:center;">📊 Heat Stress Assessment Summary</h2>
+    <p><strong>วันที่:</strong> <span id="p-date"></span></p>
+    <p><strong>สถานที่:</strong> <span id="p-loc"></span></p>
+    <p><strong>WBGT เฉลี่ย:</strong> <span id="p-wbgt"></span> °C</p>
+    <p><strong>ลักษณะงาน:</strong> <span id="p-work"></span></p>
+    <p><strong>ผลการประเมิน:</strong> <span id="p-status"></span></p>
+    <hr>
+</div>
+
+<style>
+/* ========================= */
+/* ✅ PRINT STYLE ADD-ON */
+/* ========================= */
+@media print {
+    #print-summary {
+        display: block !important;
+        page-break-after: always;
+    }
+}
+</style>
+
+<script>
+/* ========================= */
+/* ✅ AUTO RECOMMENDATION ADD-ON */
+/* ========================= */
+(function () {
+    const originalAnalyzeHeat = window.analyzeHeat;
+
+    window.analyzeHeat = function () {
+        // เรียกของเดิมก่อน (ไม่แก้)
+        originalAnalyzeHeat();
+
+        const tw = parseFloat(document.getElementById('in_tw').value);
+        const tg = parseFloat(document.getElementById('in_tg').value);
+        const td = parseFloat(document.getElementById('in_td').value);
+        const advBox = document.getElementById('res-adv');
+
+        if (isNaN(tw) || isNaN(tg) || isNaN(td)) return;
+
+        let adv = [];
+
+        // 🔴 Radiant heat
+        if (tg > td) {
+            adv.push("มีรังสีความร้อนสูง → ควรติดตั้งผ้าใบ/ฉนวนกันความร้อน");
+            adv.push("เพิ่มการระบายอากาศ เช่น เปิดประตูหรือใช้พัดลม");
+        }
+
+        // 🔴 Humidity
+        if ((td - tw) < 3) {
+            adv.push("ความชื้นสูง → ควรเพิ่ม airflow และจัดพื้นที่พัก");
+        }
+
+        // ✅ merge กับของเดิม (ไม่ overwrite)
+        if (adv.length > 0) {
+            advBox.innerHTML += adv.map(a => `<li>${a}</li>`).join('');
+        }
+    };
+})();
+
+
+/* ========================= */
+/* ✅ WBGT RESULT RECOMMEND ADD-ON */
+/* ========================= */
+(function () {
+    const originalCalculateAll = window.calculateAll;
+
+    window.calculateAll = function () {
+        // เรียกของเดิมก่อน
+        originalCalculateAll();
+
+        const avg = parseFloat(document.getElementById('res-wbgt').innerText);
+        const limitText = document.getElementById('res-std').innerText;
+        const advBox = document.getElementById('res-adv');
+
+        if (!avg || !limitText) return;
+
+        const limit = parseFloat(limitText);
+
+        if (avg > limit) {
+            advBox.innerHTML += `
+                <li>⚠️ WBGT เกินเกณฑ์ → ควรใช้ Work-Rest Cycle</li>
+                <li>เพิ่มพื้นที่พักในที่เย็น / Air Condition</li>
+                <li>พิจารณาใช้ Cooling Vest</li>
+            `;
+        }
+    };
+})();
+
+
+/* ========================= */
+/* ✅ PRINT DATA BINDING ADD-ON */
+/* ========================= */
+window.onbeforeprint = () => {
+    document.getElementById('print-summary').style.display = 'block';
+
+    document.getElementById('p-date').innerText =
+        document.getElementById('evalDate').value;
+
+    document.getElementById('p-loc').innerText =
+        document.getElementById('evalLocation').value;
+
+    document.getElementById('p-wbgt').innerText =
+        document.getElementById('res-wbgt').innerText;
+
+    document.getElementById('p-work').innerText =
+        document.getElementById('res-workload').innerText;
+
+    document.getElementById('p-status').innerText =
+        document.getElementById('res-badge').innerText;
+};
+
+window.onafterprint = () => {
+    document.getElementById('print-summary').style.display = 'none';
+};
+</script>
+</body>
+</html>
